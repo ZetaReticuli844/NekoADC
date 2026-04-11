@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Java ADC — New VServer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:      #0a0c10;
+            --surface: #111318;
+            --border:  #1e2229;
+            --accent:  #00e5a0;
+            --accent2: #0066ff;
+            --danger:  #ff3b5c;
+            --warn:    #ffaa00;
+            --text:    #e8eaf0;
+            --muted:   #565c6e;
+            --mono:    'JetBrains Mono', monospace;
+            --sans:    'DM Sans', sans-serif;
+        }
+
+        body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; min-height: 100vh; }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            height: 56px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .brand { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: var(--accent); text-transform: uppercase; }
+        .brand span { color: var(--muted); font-weight: 400; }
+
+        .btn {
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 8px 16px;
+            border-radius: 4px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.15s;
+        }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+        .btn-ghost   { background: transparent; color: var(--muted); border-color: var(--border); }
+
+        main { padding: 40px 32px; max-width: 680px; margin: 0 auto; }
+
+        .breadcrumb {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 32px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .breadcrumb a { color: var(--muted); text-decoration: none; }
+        .breadcrumb a:hover { color: var(--accent); }
+        .breadcrumb .sep { color: var(--border); }
+        .breadcrumb .current { color: var(--text); }
+
+        .form-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .form-card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .form-card-title {
+            font-family: var(--mono);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text);
+        }
+
+        .form-card-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .form-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+        .field { display: flex; flex-direction: column; gap: 6px; }
+
+        .field label {
+            font-family: var(--mono);
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .field input,
+        .field select {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            padding: 10px 14px;
+            transition: border-color 0.15s;
+            outline: none;
+            width: 100%;
+        }
+
+        .field input:focus,
+        .field select:focus { border-color: var(--accent); }
+
+        .field input::placeholder { color: var(--muted); }
+
+        .field select option { background: var(--surface); }
+
+        .field-hint {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        /* Services list builder */
+        .services-builder {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 12px;
+        }
+
+        .services-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+
+        .service-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .service-row input {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 12px;
+            padding: 7px 10px;
+            outline: none;
+        }
+        .service-row input:focus { border-color: var(--accent); }
+
+        .remove-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--danger);
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: var(--mono);
+            font-size: 11px;
+            padding: 6px 10px;
+            flex-shrink: 0;
+            transition: border-color 0.15s;
+        }
+        .remove-btn:hover { border-color: var(--danger); }
+
+        .add-service-btn {
+            background: transparent;
+            border: 1px dashed var(--border);
+            color: var(--accent);
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 8px 14px;
+            width: 100%;
+            transition: border-color 0.15s;
+        }
+        .add-service-btn:hover { border-color: var(--accent); }
+
+        .field-error {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--danger);
+        }
+
+        .form-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">Java<span>/</span>ADC <span>— load balancer</span></div>
+</header>
+
+<main>
+    <div class="breadcrumb">
+        <a href="/vservers">Dashboard</a>
+        <span class="sep">/</span>
+        <span class="current" th:text="${vs.id != null} ? 'Edit VServer' : 'New VServer'">New VServer</span>
+    </div>
+
+    <div class="form-card">
+        <div class="form-card-header">
+            <div class="form-card-title" th:text="${vs.id != null} ? 'Edit Virtual Server' : 'Create Virtual Server'">
+                Create Virtual Server
+            </div>
+            <div class="form-card-sub">Configure the VIP, port, backend services and load balancing algorithm</div>
+        </div>
+
+        <form th:action="${vs.id != null} ? @{/vservers/{id}/update(id=${vs.id})} : @{/vservers/create}"
+              th:object="${vs}"
+              method="post">
+
+            <div class="form-body">
+
+                <!-- Name -->
+                <div class="field">
+                    <label for="name">VServer Name</label>
+                    <input type="text"
+                           id="name"
+                           th:field="*{virtualServerName}"
+                           placeholder="e.g. vs_web"/>
+                    <span class="field-error" th:if="${#fields.hasErrors('virtualServerName')}"
+                          th:errors="*{virtualServerName}"></span>
+                </div>
+
+                <!-- VIP + Port on same row -->
+                <div class="row">
+                    <div class="field">
+                        <label for="vip">Virtual IP Address</label>
+                        <input type="text"
+                               id="vip"
+                               th:field="*{virtualServerIP}"
+                               placeholder="e.g. 192.168.1.100"/>
+                        <span class="field-hint">Must exist on a network interface</span>
+                        <span class="field-error" th:if="${#fields.hasErrors('virtualServerIP')}"
+                              th:errors="*{virtualServerIP}"></span>
+                    </div>
+                    <div class="field">
+                        <label for="port">Port</label>
+                        <input type="number"
+                               id="port"
+                               th:field="*{port}"
+                               placeholder="e.g. 80"/>
+                        <span class="field-hint">Use 1024+ for non-root</span>
+                        <span class="field-error" th:if="${#fields.hasErrors('port')}"
+                              th:errors="*{port}"></span>
+                    </div>
+                </div>
+
+                <!-- LB Algorithm -->
+                <div class="field">
+                    <label for="algo">Load Balancing Algorithm</label>
+                    <select id="algo" th:field="*{lbAlgorithm}">
+                        <option value="ROUND_ROBIN">Round Robin</option>
+                        <option value="LEAST_CONNECTIONS">Least Connections</option>
+                    </select>
+                </div>
+
+                <!-- Backend Services -->
+                <div class="field">
+                    <label>Backend Services</label>
+                    <div class="services-builder">
+                        <div class="services-list" id="servicesList">
+                            <!-- Existing services when editing -->
+                            <div th:each="svc, stat : *{virtualServerServices}"
+                                 class="service-row">
+                                <input type="text"
+                                       th:name="virtualServerServices"
+                                       th:value="${svc}"
+                                       placeholder="ip:port"/>
+                                <button type="button" class="remove-btn" onclick="removeService(this)">Remove</button>
+                            </div>
+                            <!-- Default empty row on create -->
+                            <div th:if="${vs.virtualServerServices == null or vs.virtualServerServices.isEmpty()}"
+                                 class="service-row">
+                                <input type="text" name="virtualServerServices" placeholder="e.g. 192.168.1.10:8080"/>
+                                <button type="button" class="remove-btn" onclick="removeService(this)">Remove</button>
+                            </div>
+                        </div>
+                        <button type="button" class="add-service-btn" onclick="addService()">+ Add Backend</button>
+                    </div>
+                    <span class="field-hint">Enter each backend as ip:port — e.g. 192.168.1.10:8080</span>
+                </div>
+
+            </div>
+
+            <div class="form-footer">
+                <a href="/vservers" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-primary"
+                        th:text="${vs.id != null} ? 'Save Changes' : 'Create VServer'">Create VServer</button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script>
+    function addService() {
+        const list = document.getElementById('servicesList');
+        const row = document.createElement('div');
+        row.className = 'service-row';
+        row.innerHTML = `
+            <input type="text" name="virtualServerServices" placeholder="e.g. 192.168.1.10:8080"/>
+            <button type="button" class="remove-btn" onclick="removeService(this)">Remove</button>
+        `;
+        list.appendChild(row);
+        row.querySelector('input').focus();
+    }
+
+    function removeService(btn) {
+        const list = document.getElementById('servicesList');
+        if (list.children.length > 1) {
+            btn.parentElement.remove();
+        }
+    }
+</script>
+
+</body>
+</html>
