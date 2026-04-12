@@ -31,7 +31,6 @@
             min-height: 100vh;
         }
 
-        /* ── Top bar ── */
         header {
             display: flex;
             align-items: center;
@@ -55,7 +54,6 @@
 
         .header-actions { display: flex; gap: 10px; align-items: center; }
 
-        /* ── Buttons ── */
         .btn {
             font-family: var(--mono);
             font-size: 11px;
@@ -79,7 +77,6 @@
         .btn-stop      { background: transparent; color: var(--warn);   border-color: var(--warn); }
         .btn-ghost     { background: transparent; color: var(--muted);  border-color: var(--border); }
 
-        /* ── Main layout ── */
         main { padding: 32px; max-width: 1200px; margin: 0 auto; }
 
         .page-title {
@@ -92,7 +89,6 @@
             margin-bottom: 24px;
         }
 
-        /* ── Alert ── */
         .alert {
             font-family: var(--mono);
             font-size: 12px;
@@ -104,7 +100,6 @@
         .alert-success { background: #001a0f; border-color: var(--accent); color: var(--accent); }
         .alert-error   { background: #1a000a; border-color: var(--danger); color: var(--danger); }
 
-        /* ── Stats row ── */
         .stats {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -138,7 +133,6 @@
         .stat-value.green { color: var(--accent); }
         .stat-value.red   { color: var(--danger); }
 
-        /* ── VServer table ── */
         .table-wrap {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -163,10 +157,7 @@
             color: var(--text);
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
+        table { width: 100%; border-collapse: collapse; }
 
         thead th {
             font-family: var(--mono);
@@ -187,10 +178,7 @@
         tbody tr:last-child { border-bottom: none; }
         tbody tr:hover { background: rgba(255,255,255,0.02); }
 
-        td {
-            padding: 14px 20px;
-            vertical-align: middle;
-        }
+        td { padding: 14px 20px; vertical-align: middle; }
 
         .vserver-name {
             font-family: var(--mono);
@@ -225,11 +213,7 @@
         .algo-rr { background: rgba(0,229,160,0.1); color: var(--accent); }
         .algo-lc { background: rgba(255,170,0,0.1); color: var(--warn); }
 
-        .services-list {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
+        .services-list { display: flex; flex-direction: column; gap: 4px; }
 
         .service-tag {
             font-family: var(--mono);
@@ -237,7 +221,6 @@
             color: var(--muted);
         }
 
-        /* ── Status dot ── */
         .status {
             display: flex;
             align-items: center;
@@ -248,12 +231,7 @@
             letter-spacing: 0.08em;
         }
 
-        .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
         .dot-up   { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: pulse 2s infinite; }
         .dot-down { background: var(--muted); }
 
@@ -265,31 +243,17 @@
         .status-up   { color: var(--accent); }
         .status-down { color: var(--muted); }
 
-        /* ── Action buttons in table ── */
         .actions { display: flex; gap: 8px; align-items: center; }
 
-        /* ── Empty state ── */
-        .empty {
-            padding: 64px 20px;
-            text-align: center;
-        }
-        .empty-title {
-            font-family: var(--mono);
-            font-size: 13px;
-            color: var(--muted);
-            margin-bottom: 8px;
-        }
-        .empty-sub {
-            font-size: 12px;
-            color: var(--muted);
-            margin-bottom: 24px;
-        }
+        .empty { padding: 64px 20px; text-align: center; }
+        .empty-title { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+        .empty-sub   { font-size: 12px; color: var(--muted); margin-bottom: 24px; }
     </style>
 </head>
 <body>
 
 <header>
-    <div class="brand">Java<span>/</span>ADC <span>— load balancer</span></div>
+    <div class="brand">Neko ADC <span>— load balancer</span></div>
     <div class="header-actions">
         <a href="/vservers/new" class="btn btn-primary">+ New VServer</a>
     </div>
@@ -302,26 +266,27 @@
     <div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
     <div th:if="${errorMsg}"   class="alert alert-error"   th:text="${errorMsg}"></div>
 
-    <!-- Stats -->
+    <!--
+        Stats — all four values are plain integers passed from the controller.
+        The controller does the stream/filter/count in Java before passing here.
+        SpEL in Thymeleaf does NOT support Java lambda syntax (v -> ...).
+    -->
     <div class="stats">
         <div class="stat-card">
             <div class="stat-label">Total VServers</div>
-            <div class="stat-value" th:text="${vservers.size()}">0</div>
+            <div class="stat-value" th:text="${totalCount}">0</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Running</div>
-            <div class="stat-value green"
-                 th:text="${vservers.stream().filter(v -> runningStatus.getOrDefault(v.virtualServerName, false)).count()}">0</div>
+            <div class="stat-value green" th:text="${runningCount}">0</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Stopped</div>
-            <div class="stat-value red"
-                 th:text="${vservers.stream().filter(v -> !runningStatus.getOrDefault(v.virtualServerName, false)).count()}">0</div>
+            <div class="stat-value red" th:text="${stoppedCount}">0</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Total Backends</div>
-            <div class="stat-value"
-                 th:text="${vservers.stream().mapToInt(v -> v.virtualServerServices != null ? v.virtualServerServices.size() : 0).sum()}">0</div>
+            <div class="stat-value" th:text="${totalBackends}">0</div>
         </div>
     </div>
 
@@ -363,17 +328,18 @@
                     <span class="port-badge" th:text="${vs.port}">80</span>
                 </td>
                 <td>
-                        <span th:if="${vs.lbAlgorithm != null and vs.lbAlgorithm.name() == 'ROUND_ROBIN'}"
-                              class="algo-badge algo-rr">Round Robin</span>
+                    <span th:if="${vs.lbAlgorithm != null and vs.lbAlgorithm.name() == 'ROUND_ROBIN'}"
+                          class="algo-badge algo-rr">Round Robin</span>
                     <span th:if="${vs.lbAlgorithm != null and vs.lbAlgorithm.name() == 'LEAST_CONNECTIONS'}"
                           class="algo-badge algo-lc">Least Conn</span>
                 </td>
                 <td>
                     <div class="services-list">
-                            <span class="service-tag"
-                                  th:each="svc : ${vs.virtualServerServices}"
-                                  th:text="${svc}">192.168.1.10:80</span>
-                        <span class="service-tag" th:if="${vs.virtualServerServices == null or vs.virtualServerServices.isEmpty()}">—</span>
+                        <span class="service-tag"
+                              th:each="svc : ${vs.virtualServerServices}"
+                              th:text="${svc}">192.168.1.10:80</span>
+                        <span class="service-tag"
+                              th:if="${vs.virtualServerServices == null or vs.virtualServerServices.isEmpty()}">—</span>
                     </div>
                 </td>
                 <td>
@@ -388,12 +354,12 @@
                 </td>
                 <td>
                     <div class="actions">
-                        <!-- Start -->
+                        <!-- Start — shown only when stopped -->
                         <form th:if="${!runningStatus.getOrDefault(vs.virtualServerName, false)}"
                               th:action="@{/vservers/{id}/start(id=${vs.id})}" method="post">
                             <button type="submit" class="btn btn-start">Start</button>
                         </form>
-                        <!-- Stop -->
+                        <!-- Stop — shown only when running -->
                         <form th:if="${runningStatus.getOrDefault(vs.virtualServerName, false)}"
                               th:action="@{/vservers/{id}/stop(id=${vs.id})}" method="post">
                             <button type="submit" class="btn btn-stop">Stop</button>
