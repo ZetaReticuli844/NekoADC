@@ -11,7 +11,7 @@ import java.util.Map;
 
 public interface VirtualServerService {
 
-    // ── CRUD ──────────────────────────────────────────────────────────────────
+
 
     void addVirtualServer(String virtualServerName, String virtualServerIp, Integer port);
 
@@ -24,13 +24,12 @@ public interface VirtualServerService {
 
     List<VirtualServer> getAllVirtualServers();
 
-    // ── Backend service binding ───────────────────────────────────────────────
+
 
     void bindService(Integer id, String ipPort);
 
     void unbindService(Integer id, String ipPort);
 
-    // ── Proxy lifecycle ───────────────────────────────────────────────────────
 
     void startVirtualServer(Integer id) throws IOException;
 
@@ -38,7 +37,7 @@ public interface VirtualServerService {
 
     void restartVirtualServer(Integer id) throws IOException;
 
-    // ── Status ────────────────────────────────────────────────────────────────
+
 
     boolean isRunning(Integer id);
 

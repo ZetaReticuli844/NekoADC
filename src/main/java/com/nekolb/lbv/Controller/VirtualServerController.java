@@ -11,6 +11,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/vservers")
@@ -19,21 +20,34 @@ public class VirtualServerController {
     @Autowired
     private VirtualServerService virtualServerService;
 
-    // =========================================================================
-    // GET /vservers — Dashboard
-    // =========================================================================
+
 
     @GetMapping
     public String dashboard(Model model) {
-        model.addAttribute("vservers", virtualServerService.getAllVirtualServers());
-        model.addAttribute("runningStatus", virtualServerService.getAllRunningStatus());
+        List<VirtualServer> vservers = virtualServerService.getAllVirtualServers();
+        Map<String, Boolean> runningStatus = virtualServerService.getAllRunningStatus();
+
+
+        long runningCount = vservers.stream()
+                .filter(v -> runningStatus.getOrDefault(v.getVirtualServerName(), false))
+                .count();
+
+        long stoppedCount = vservers.size() - runningCount;
+
+        long totalBackends = vservers.stream()
+                .mapToLong(v -> v.getVirtualServerServices() != null
+                        ? v.getVirtualServerServices().size() : 0)
+                .sum();
+
+        model.addAttribute("vservers", vservers);
+        model.addAttribute("runningStatus", runningStatus);
         model.addAttribute("activeConns", virtualServerService.getActiveConnectionCounts());
+        model.addAttribute("runningCount", runningCount);
+        model.addAttribute("stoppedCount", stoppedCount);
+        model.addAttribute("totalBackends", totalBackends);
         return "dashboard";
     }
 
-    // =========================================================================
-    // GET /vservers/new — Blank create form
-    // =========================================================================
 
     @GetMapping("/new")
     public String newForm(Model model) {
@@ -44,9 +58,7 @@ public class VirtualServerController {
         return "vserver-form";
     }
 
-    // =========================================================================
-    // POST /vservers/create — Save new vserver
-    // =========================================================================
+
 
     @PostMapping("/create")
     public String create(
@@ -58,21 +70,20 @@ public class VirtualServerController {
             RedirectAttributes redirectAttrs) {
 
         try {
-            // Save base vserver first
+
             virtualServerService.addVirtualServer(virtualServerName, virtualServerIP, port);
 
-            // Get the saved vserver to get its generated ID
             VirtualServer saved = virtualServerService.getAllVirtualServers()
                     .stream()
                     .filter(v -> v.getVirtualServerName().equals(virtualServerName))
                     .findFirst()
                     .orElseThrow();
 
-            // Update algorithm (addVirtualServer defaults to ROUND_ROBIN)
+
             virtualServerService.updateVirtualServer(
                     saved.getId(), virtualServerName, virtualServerIP, port, lbAlgorithm);
 
-            // Bind each backend service
+
             if (services != null) {
                 for (String svc : services) {
                     if (svc != null && !svc.isBlank()) {
@@ -91,9 +102,7 @@ public class VirtualServerController {
         return "redirect:/vservers";
     }
 
-    // =========================================================================
-    // GET /vservers/{id}/edit — Pre-filled edit form
-    // =========================================================================
+
 
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Integer id, Model model, RedirectAttributes redirectAttrs) {
@@ -108,9 +117,7 @@ public class VirtualServerController {
         }
     }
 
-    // =========================================================================
-    // POST /vservers/{id}/update — Save edits
-    // =========================================================================
+
 
     @PostMapping("/{id}/update")
     public String update(
@@ -123,21 +130,20 @@ public class VirtualServerController {
             RedirectAttributes redirectAttrs) {
 
         try {
-            // Update core fields (also stops proxy if running)
+
             virtualServerService.updateVirtualServer(id, virtualServerName, virtualServerIP, port, lbAlgorithm);
 
-            // Replace all services — clear existing then re-bind
+
             VirtualServer vs = virtualServerService.getVirtualServerById(id);
             List<String> existing = vs.getVirtualServerServices();
 
-            // Unbind all current services
             if (existing != null) {
                 for (String svc : List.copyOf(existing)) {
                     virtualServerService.unbindService(id, svc);
                 }
             }
 
-            // Bind the new list
+
             if (services != null) {
                 for (String svc : services) {
                     if (svc != null && !svc.isBlank()) {
@@ -156,9 +162,7 @@ public class VirtualServerController {
         return "redirect:/vservers";
     }
 
-    // =========================================================================
-    // POST /vservers/{id}/start — Start proxy listener
-    // =========================================================================
+
 
     @PostMapping("/{id}/start")
     public String start(@PathVariable Integer id, RedirectAttributes redirectAttrs) {
@@ -176,9 +180,7 @@ public class VirtualServerController {
         return "redirect:/vservers";
     }
 
-    // =========================================================================
-    // POST /vservers/{id}/stop — Stop proxy listener
-    // =========================================================================
+
 
     @PostMapping("/{id}/stop")
     public String stop(@PathVariable Integer id, RedirectAttributes redirectAttrs) {
@@ -193,9 +195,7 @@ public class VirtualServerController {
         return "redirect:/vservers";
     }
 
-    // =========================================================================
-    // POST /vservers/{id}/restart — Restart proxy listener
-    // =========================================================================
+
 
     @PostMapping("/{id}/restart")
     public String restart(@PathVariable Integer id, RedirectAttributes redirectAttrs) {
@@ -210,9 +210,6 @@ public class VirtualServerController {
         return "redirect:/vservers";
     }
 
-    // =========================================================================
-    // POST /vservers/{id}/bind — Bind a single backend service
-    // =========================================================================
 
     @PostMapping("/{id}/bind")
     public String bind(
@@ -230,9 +227,6 @@ public class VirtualServerController {
         return "redirect:/vservers";
     }
 
-    // =========================================================================
-    // POST /vservers/{id}/unbind — Unbind a single backend service
-    // =========================================================================
 
     @PostMapping("/{id}/unbind")
     public String unbind(
@@ -250,9 +244,7 @@ public class VirtualServerController {
         return "redirect:/vservers";
     }
 
-    // =========================================================================
-    // POST /vservers/{id}/delete — Delete vserver
-    // =========================================================================
+
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Integer id, RedirectAttributes redirectAttrs) {
